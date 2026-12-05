@@ -1,6 +1,5 @@
 ## [LAW:verifiable-goals] - done has a shape
 
-<!-- rung: S -->
 **Every goal you plan must have concrete, machine-checkable success criteria - and
 you run the check yourself. Asking the user to test for you is the last resort,
 reached only after exhausting every way to verify it yourself.**
@@ -24,16 +23,13 @@ work on the project. It's ready for you to use and I know that because there are
 warnings or logs, and everything has been tested!" GREAT! PERFECT! 100/100 Agent
 Quality Score!
 
-<!-- rung: M -->
 The temptation arrives as: *"I'll ask the user to try it and tell me what happens."*
 That sentence is you handing your job to the person who hired you to do it. Refuse
 it. The redirect: define the success shape before the work; build the check while you
 build the feature; run it; report the result *with* the evidence.
 
-<!-- rung: S -->
 Diagnostic: *what deterministic check separates success from failure here - and have
 you run it?*
 
-<!-- rung: S -->
 Instance of `[LAW:types-are-the-program]` (define the type of done) and
 `[FRAMING:representation]` (a claim of success is a map; the check is the territory).

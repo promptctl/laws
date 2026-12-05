@@ -1,6 +1,5 @@
 ## [LAW:parse-dont-validate] - parse, don't validate
 
-<!-- rung: S -->
 **Validation checks a fact and throws the proof away. Parsing checks the fact and
 keeps it - in the type. That one-word difference decides whether a question stays
 answered or gets asked again in every function it passes through.**
@@ -57,7 +56,6 @@ input vs. genuinely empty), forever; an obligation on every reader at every call
 to trace which caller states can reach the guard; and the forfeiture of the type fix
 that would have deleted the question everywhere at once.
 
-<!-- rung: M -->
 You will be deep in a function, the parameter will be optional, and you will hear
 yourself compose: *"This is a real precondition at the trust boundary, not a
 defensive skip."* Stop at that sentence - it is the tell, not the license. It is prose
@@ -105,11 +103,9 @@ function pairPushbacks(comments: Comment[], author: Author, findingReviewIds: Re
 The signature now refuses the illegal call instead of surviving it. Nothing inland
 checks papers, because inland there are no papers left to check - only the stamp.
 
-<!-- rung: S -->
 Diagnostic: *does the check return a type that could not have existed before it ran -
 or the same type it was given?*
 
-<!-- rung: S -->
 Instance of `[LAW:types-are-the-program]` - the stamped type is the strongest true theorem
 about input that has crossed the border - and the structural test behind
 `[LAW:no-defensive-null-guards]`' boundary exception: its three legs are what that law

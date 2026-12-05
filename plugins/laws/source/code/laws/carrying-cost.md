@@ -1,6 +1,5 @@
 ## [LAW:carrying-cost] - the price is what it costs to keep, not to build
 
-<!-- rung: S -->
 **Judge code by its carrying cost - the cost to maintain, extend, work around, and
 reason about forever after - not by its intrinsic cost to build today. And never let
 cost already sunk steer the next decision: no matter how far you've gone down the
@@ -48,15 +47,12 @@ abstraction does start to hurt, that is mode-explosion in disguise
 one abstraction over shapes it wasn't designed for. The fix is to fork - give the new
 shape its own home - not to swear off abstraction.
 
-<!-- rung: M -->
 The temptation arrives as: *"we've already built it this way - changing course now
 wastes the work."* The work is spent either way; the only live question is whether
 the *future* pays carrying cost on a wrong shape. When you find yourself in a hole,
 stop digging.
 
-<!-- rung: S -->
 Diagnostic: *what does this decision cost every future task - not this one?*
 
-<!-- rung: S -->
 Consequence of `[LAW:composability]`: the economics of smooth blocks, stated as law so the
 short-term filter can't quietly reassert itself.

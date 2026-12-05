@@ -1,6 +1,5 @@
 ## [LAW:one-source-of-truth] - one clock
 
-<!-- rung: S -->
 **Every concept has exactly one authoritative representation. All others are derived
 and explicitly synchronized. If two representations can diverge, the architecture is
 already broken - divergence is not a risk, it is a schedule.**
@@ -25,17 +24,14 @@ fallback"; a count stored next to the list it counts; an installer that writes a
 dotbot also manages. RIGHT: one owner writes; everyone else reads or derives, and the
 derivation is visible.
 
-<!-- rung: M -->
 The temptation arrives as: *"I'll just keep a copy here for convenience"* - or its
 installer-shaped twin, *"it's easier to write the file directly."* Refuse both. The
 redirect: find the canonical representation; read from it, derive from it, or change
 it - never shadow it.
 
-<!-- rung: S -->
 Diagnostic: *if these two disagree, which one is lying? If that question has no
 answer, the architecture is broken.*
 
-<!-- rung: S -->
 Instance of `[FRAMING:representation]` at full strength, and of
 `[LAW:types-are-the-program]`: two divergable representations are an under-constrained
 type - the constraint that they agree is encoded nowhere.

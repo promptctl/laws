@@ -52,35 +52,36 @@ assert_deny() { # <label> <output> <must-contain...>
   ok "$label"
 }
 
-# 1. A non-medium skill is irrelevant to the lock and passes straight through - proven
-#    behaviorally: after "next", a real medium is still treated as the first (allowed),
-#    which can only hold if "next" wrote no lock. No knowledge of the lock's layout.
+# A non-medium skill is irrelevant to the lock and passes straight through - proven
+# behaviorally: after "next", a real medium is still treated as the first (allowed),
+# which can only hold if "next" wrote no lock. No knowledge of the lock's layout.
 assert_allow "non-medium skill (next) allowed" "$(run guard "$(skill_payload S1 next)")"
 assert_allow "a medium after a non-medium is still the first, allowed" \
   "$(run guard "$(skill_payload S1 laws:code)")"
 
-# 2. The first medium load is allowed. That it was recorded as laws:code is asserted
-#    behaviorally by case 4, whose deny reason names laws:code - so no structural probe
-#    of the lock file is needed (or wanted: it would pin the router's internal layout).
+# The first medium load is allowed. That it was recorded as laws:code is asserted
+# behaviorally by the incompatible-craft refusal below, whose deny reason names laws:code -
+# so no structural probe of the lock file is needed (or wanted: it would pin the router's
+# internal layout).
 assert_allow "first medium (laws:code) allowed" "$(run guard "$(skill_payload S2 laws:code)")"
 
-# 3. Re-loading the SAME medium is idempotent (e.g. re-routing after a compaction).
+# Re-loading the SAME medium is idempotent (e.g. re-routing after a compaction).
 assert_allow "same medium re-load (laws:code) allowed" "$(run guard "$(skill_payload S2 laws:code)")"
 
-# 4. An INCOMPATIBLE craft in the same session is refused, naming both crafts. laws:code and
-#    laws:prompt are the one incompatible pair - THE specific case this guard exists for.
+# An INCOMPATIBLE craft in the same session is refused, naming both crafts. laws:code and
+# laws:prompt are the one incompatible pair - THE specific case this guard exists for.
 assert_deny "incompatible craft (laws:prompt after laws:code) refused" \
   "$(run guard "$(skill_payload S2 laws:prompt)")" "laws:code" "laws:prompt"
 
-# 5. A subagent (distinct agent_id, shared session_id) gets its own engaged set - the dispatch
-#    escape hatch survives. It may load laws:prompt even though the parent holds laws:code.
+# A subagent (distinct agent_id, shared session_id) gets its own engaged set - the dispatch
+# escape hatch survives. It may load laws:prompt even though the parent holds laws:code.
 assert_allow "subagent isolated by agent_id, incompatible craft allowed" \
   "$(run guard "$(skill_payload S2 laws:prompt agentX)")"
 
-# 5b. An agent named laws:<x> carries craft <x> as its system prompt, so <x> is engaged in its
-#     slot before any Skill load: the laws:code agent may not load laws:prompt, may not load
-#     laws:code a second time, and may add a compatible craft. An agent of another name starts
-#     empty, and a subagent whose payload names no agent type is reported on stderr.
+# An agent named laws:<x> carries craft <x> as its system prompt, so <x> is engaged in its
+# slot before any Skill load: the laws:code agent may not load laws:prompt, may not load
+# laws:code a second time, and may add a compatible craft. An agent of another name starts
+# empty, and a subagent whose payload names no agent type is reported on stderr.
 assert_deny "the laws:code agent refuses laws:prompt (code is its system prompt)" \
   "$(run guard "$(skill_payload S13 laws:prompt agentC laws:code)")" "laws:code"
 assert_deny "  ... and refuses loading laws:code, already its system prompt" \
@@ -92,21 +93,21 @@ err=$(skill_payload S13 laws:fixture agentE | "$ROUTER" guard 2>&1 >/dev/null)
 case "$err" in *"no agent_type"*) ok "a subagent payload without agent_type is reported on stderr" ;;
   *) bad "a subagent payload without agent_type is reported on stderr (stderr: $err)" ;; esac
 
-# 5a. COEXISTENCE - the point of the compatibility model: a DIFFERENT but compatible craft
-#     loads alongside the first, no refusal. laws:fixture names no shipped skill: the guard
-#     treats every laws:<name> as a craft, so these cases hold whatever the plugin ships.
+# COEXISTENCE - the point of the compatibility model: a DIFFERENT but compatible craft
+# loads alongside the first, no refusal. laws:fixture names no shipped skill: the guard
+# treats every laws:<name> as a craft, so these cases hold whatever the plugin ships.
 assert_allow "compatible craft (laws:fixture) coexists with laws:code" \
   "$(run guard "$(skill_payload S9 laws:code)")"  # engage code first
 assert_allow "  ... laws:fixture added" "$(run guard "$(skill_payload S9 laws:fixture)")"
 
-# 5b. ... but an incompatible craft is still refused against a set of compatible ones, and the
-#     refusal names the specific conflicting craft (laws:code), not whichever loaded last.
+# ... but an incompatible craft is still refused against a set of compatible ones, and the
+# refusal names the specific conflicting craft (laws:code), not whichever loaded last.
 assert_deny "laws:prompt refused against code+testing, naming code" \
   "$(run guard "$(skill_payload S9 laws:prompt)")" "laws:code" "laws:prompt"
 
-# 5c. DIRECTION: the conflict edge runs ONE WAY. code degrades prompts, so code-then-prompt is
-#     refused (5b above) - but prompt-then-code is ordinary work and must be ALLOWED. A false
-#     refusal here costs the user a fresh session to escape a conflict that never existed.
+# DIRECTION: the conflict edge runs ONE WAY. code degrades prompts, so code-then-prompt is
+# refused (5b above) - but prompt-then-code is ordinary work and must be ALLOWED. A false
+# refusal here costs the user a fresh session to escape a conflict that never existed.
 #
 #     It is also the assertion that pins the ARGUMENT ORDER at the callsite: under the old
 #     symmetric predicate a reversed (incoming, engaged) call could not be told apart from the
@@ -115,8 +116,8 @@ run guard "$(skill_payload S10 laws:prompt)" >/dev/null
 assert_allow "laws:code after laws:prompt is allowed (the edge runs one way)" \
   "$(run guard "$(skill_payload S10 laws:code)")"
 
-# 5c'. laws:observability is held beside laws:code and written in its register, so it
-#      carries the same edge: prompt after it is refused, and the refusal names it.
+# laws:observability is held beside laws:code and written in its register, so it
+# carries the same edge: prompt after it is refused, and the refusal names it.
 run guard "$(skill_payload S13 laws:observability)" >/dev/null
 assert_deny "laws:prompt refused after laws:observability" \
   "$(run guard "$(skill_payload S13 laws:prompt)")" "laws:observability" "laws:prompt"
@@ -124,49 +125,49 @@ run guard "$(skill_payload S14 laws:code)" >/dev/null
 assert_allow "laws:observability coexists with laws:code" \
   "$(run guard "$(skill_payload S14 laws:observability)")"
 
-# 5d. laws:fixture is in no incompatible pair, so it coexists with everything, both directions.
+# laws:fixture is in no incompatible pair, so it coexists with everything, both directions.
 run guard "$(skill_payload S11 laws:prompt)" >/dev/null
 assert_allow "laws:fixture coexists with laws:prompt" "$(run guard "$(skill_payload S11 laws:fixture)")"
 run guard "$(skill_payload S12 laws:fixture)" >/dev/null
 assert_allow "laws:code coexists with laws:fixture" "$(run guard "$(skill_payload S12 laws:code)")"
 
-# 6. The meta-skill "laws" (no colon) is not a medium craft.
+# The meta-skill "laws" (no colon) is not a medium craft.
 assert_allow "meta-skill laws (no colon) allowed" "$(run guard "$(skill_payload S3 laws)")"
 assert_allow "medium after meta-skill still allowed as first" "$(run guard "$(skill_payload S3 laws:code)")"
 
-# 7. session-start on a fresh source (clear) resets the lock; the next medium is first again.
+# session-start on a fresh source (clear) resets the lock; the next medium is first again.
 run guard "$(skill_payload S4 laws:code)" >/dev/null
 run session-start "$(start_payload S4 clear)" >/dev/null
 assert_allow "after /clear, a new medium is allowed as first" "$(run guard "$(skill_payload S4 laws:prompt)")"
 
-# 8. session-start on a continuing source (compact) preserves the engaged set; an incompatible
-#    craft is still refused across the compaction boundary.
+# session-start on a continuing source (compact) preserves the engaged set; an incompatible
+# craft is still refused across the compaction boundary.
 run guard "$(skill_payload S5 laws:code)" >/dev/null
 run session-start "$(start_payload S5 compact)" >/dev/null
 assert_deny "after compaction, incompatible craft still refused" \
   "$(run guard "$(skill_payload S5 laws:prompt)")" "laws:code" "laws:prompt"
 
-# 8b. resume - the other continuing source - preserves the engaged set just like compact.
+# resume - the other continuing source - preserves the engaged set just like compact.
 run guard "$(skill_payload S8 laws:code)" >/dev/null
 run session-start "$(start_payload S8 resume)" >/dev/null
 assert_deny "after resume, incompatible craft still refused" \
   "$(run guard "$(skill_payload S8 laws:prompt)")" "laws:code" "laws:prompt"
 
-# 9. A missing session_id cannot key a lock: allow the load but warn on stderr (loud, not silent).
+# A missing session_id cannot key a lock: allow the load but warn on stderr (loud, not silent).
 nosession='{"hook_event_name":"PreToolUse","tool_name":"Skill","tool_input":{"skill":"laws:code"}}'
 out=$(printf '%s' "$nosession" | "$ROUTER" guard 2>/dev/null)
 err=$(printf '%s' "$nosession" | "$ROUTER" guard 2>&1 >/dev/null)
 assert_allow "empty session_id allows the load" "$out"
 case "$err" in *"empty session_id"*) ok "empty session_id warns on stderr";; *) bad "empty session_id did not warn (got: $err)";; esac
 
-# 10. A non-Skill tool is never the guard's business.
+# A non-Skill tool is never the guard's business.
 assert_allow "non-Skill tool ignored" \
   "$(run guard '{"session_id":"S6","hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"x"}}')"
 
-# 11. A lock store that cannot be written degrades loudly, not silently: the load is still
-#     allowed (skill loading must never break over a full/unwritable TMPDIR) but the
-#     failure is announced on stderr - otherwise a lost engaged set would let an incompatible
-#     craft slip through as a first load. A read-only TMPDIR makes the marker create fail.
+# A lock store that cannot be written degrades loudly, not silently: the load is still
+# allowed (skill loading must never break over a full/unwritable TMPDIR) but the
+# failure is announced on stderr - otherwise a lost engaged set would let an incompatible
+# craft slip through as a first load. A read-only TMPDIR makes the marker create fail.
 ro=$(mktemp -d); chmod 500 "$ro"
 ro_payload=$(skill_payload S7 laws:code)
 out=$(printf '%s' "$ro_payload" | TMPDIR="$ro" "$ROUTER" guard 2>/dev/null)
@@ -175,10 +176,10 @@ chmod 700 "$ro"; rm -rf "$ro"
 assert_allow "unwritable lock store still allows the load" "$out"
 case "$err" in *"could not write craft lock"*) ok "unwritable lock store warns on stderr";; *) bad "unwritable lock store did not warn (got: $err)";; esac
 
-# 12. A missing policy file degrades loudly, not silently: the incompatible load is ALLOWED
-#     (a lost policy must never block skill loading) but a warning is emitted - otherwise an
-#     absent policy would silently read as "everything coexists" and the guard would go dark.
-#     Run a copy of the router in a dir WITHOUT the policy file so the read fails.
+# A missing policy file degrades loudly, not silently: the incompatible load is ALLOWED
+# (a lost policy must never block skill loading) but a warning is emitted - otherwise an
+# absent policy would silently read as "everything coexists" and the guard would go dark.
+# Run a copy of the router in a dir WITHOUT the policy file so the read fails.
 nopolicy=$(mktemp -d)
 cp "$ROUTER" "$nopolicy/skill-router.sh"
 np_code=$(skill_payload S13 laws:code)
@@ -190,9 +191,9 @@ rm -rf "$nopolicy"
 assert_allow "missing policy file still allows the load (degraded)" "$out"
 case "$err" in *"no craft pairs readable"*) ok "missing policy file warns on stderr";; *) bad "missing policy file did not warn (got: $err)";; esac
 
-# 9. The refusal offers no way to switch. Nothing in this plugin can enact a switch against a
-#    live conversation any more, so an offer to do so would send the agent to a command that does
-#    not exist. The one honest alternative is a fresh session, and the refusal names it.
+# The refusal offers no way to switch. Nothing in this plugin can enact a switch against a
+# live conversation any more, so an offer to do so would send the agent to a command that does
+# not exist. The one honest alternative is a fresh session, and the refusal names it.
 run guard "$(skill_payload SW1 laws:code)" >/dev/null
 out=$(run guard "$(skill_payload SW1 laws:prompt)")
 assert_deny "the refusal names a fresh session as the way to the other craft" "$out" "/clear"
@@ -204,9 +205,9 @@ case "$out" in
   *) ok "  ... and offers no switch";;
 esac
 
-# 9b. When MORE THAN ONE engaged craft conflicts, the deny names them ALL, not whichever marker the
-#     glob returned first. Under the shipped policy nothing but code conflicts with prompt, so this
-#     runs a router copy whose policy also makes fixture incompatible with prompt. [LAW:no-silent-failure]
+# When MORE THAN ONE engaged craft conflicts, the deny names them ALL, not whichever marker the
+# glob returned first. Under the shipped policy nothing but code conflicts with prompt, so this
+# runs a router copy whose policy also makes fixture incompatible with prompt. [LAW:no-silent-failure]
 twopair=$(mktemp -d)
 cp "$ROUTER" "$twopair/skill-router.sh"
 printf 'code prompt\nfixture prompt\n' > "$twopair/incompatible-crafts.txt"
@@ -217,9 +218,9 @@ out=$(tp guard "$(skill_payload R2b laws:prompt)")
 assert_deny "a deny names every conflicting craft, not just the first" "$out" "laws:code" "laws:fixture"
 rm -rf "$twopair"
 
-# 13. A policy file that is READABLE but names no pairs disables enforcement exactly as an
-#     unreadable one does, so it must warn exactly as loudly. An unchecked grep exit status
-#     used to let a comment-only file pass silently as "everything coexists".
+# A policy file that is READABLE but names no pairs disables enforcement exactly as an
+# unreadable one does, so it must warn exactly as loudly. An unchecked grep exit status
+# used to let a comment-only file pass silently as "everything coexists".
 emptypol=$(mktemp -d)
 cp "$ROUTER" "$emptypol/skill-router.sh"
 printf '# only comments here\n\n' > "$emptypol/incompatible-crafts.txt"
@@ -235,10 +236,10 @@ case "$err" in
 esac
 rm -rf "$emptypol"
 
-# 14. A MALFORMED policy line (three or more tokens) is not an edge, and it is not silent.
-#     `read -r from to` swallows the third token into $to, so without the extra field the line
-#     was a permanent no-op with no symptom - a typo in the policy silently turned the guard off
-#     for that edge. [LAW:no-silent-failure]
+# A MALFORMED policy line (three or more tokens) is not an edge, and it is not silent.
+# `read -r from to` swallows the third token into $to, so without the extra field the line
+# was a permanent no-op with no symptom - a typo in the policy silently turned the guard off
+# for that edge. [LAW:no-silent-failure]
 badpol=$(mktemp -d)
 cp "$ROUTER" "$badpol/skill-router.sh"
 printf 'code prompt extra-note\n' > "$badpol/incompatible-crafts.txt"
@@ -264,8 +265,8 @@ case "$err" in
 esac
 rm -rf "$badpol"
 
-# 14a. Rejecting the malformed line must not take the file's GOOD lines with it: a typo costs
-#      one edge, not the whole policy.
+# Rejecting the malformed line must not take the file's GOOD lines with it: a typo costs
+# one edge, not the whole policy.
 mixpol=$(mktemp -d)
 cp "$ROUTER" "$mixpol/skill-router.sh"
 printf 'code prompt extra-note\ncode prompt\n' > "$mixpol/incompatible-crafts.txt"
@@ -280,9 +281,9 @@ case "$(cat "$mixpol/err.txt")" in
 esac
 rm -rf "$mixpol"
 
-# 14b. A CRLF policy file is an edge, not a typo. `read` does not split on \r, so the edge used
-#      to parse as to="prompt\r": two tokens, no warning, never a match - a policy saved from a
-#      Windows editor would silently disable the guard.
+# A CRLF policy file is an edge, not a typo. `read` does not split on \r, so the edge used
+# to parse as to="prompt\r": two tokens, no warning, never a match - a policy saved from a
+# Windows editor would silently disable the guard.
 crlfpol=$(mktemp -d)
 cp "$ROUTER" "$crlfpol/skill-router.sh"
 # The code->prompt line carries no comment on purpose: a comment strip would take the \r with it
@@ -299,71 +300,60 @@ case "$(cat "$crlfpol/err.txt")" in
 esac
 rm -rf "$crlfpol"
 
-# 15. The routing text reaches the agent VERBATIM. Tests 15a-15d asserted the rendered
-#     conflict clause and were removed with the renderer, which also removed the only
-#     assertions on the session-start emission itself - leaving the routing prose, the one
-#     string every session actually receives, covered by nothing.
+# Session start emits the routing text VERBATIM and nothing else: it is the one string every
+# session receives, and nothing may ride along with it.
+route=$(awk '/^read -r -d .. ROUTE_TEXT <</ { on = 1; next } /^EOT$/ { on = 0 } on' "$ROUTER")
 rt_out=$(run session-start "$(start_payload RT1 startup)")
-case "$rt_out" in
-  *'"hookEventName":"SessionStart"'*) ok "session-start emits a SessionStart payload";;
-  *) bad "session-start emits a SessionStart payload (got: $rt_out)";;
-esac
-case "$rt_out" in
-  *"If you're going to write code, use the laws:code skill"*) ok "  ... carrying the routing text";;
-  *) bad "  ... carrying the routing text (got: $rt_out)";;
-esac
+rt_want='{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"'"$route"'"}}'
+[ -n "$route" ] && [ "$rt_out" = "$rt_want" ] && ok "session-start emits exactly the routing text" \
+  || bad "session-start emits exactly the routing text (routing text '$route', got: $rt_out)"
 
-# 15a. And the prose survives shell-special characters. ROUTE_TEXT's heredoc was unquoted
-#      while it interpolated the conflict clause; with that gone it is quoted, and this is
-#      what says so. Unquote it again and a reworded line containing a $ or a backtick
-#      expands at hook launch - or breaks the JSON - and every other test here stays green.
-#      Only mutating the shipped file can see that; reading the heredoc cannot. The
-#      mutant also breaks a paragraph, which must reach the JSON escaped, not raw.
+# Every emitter goes through json_escape, and only a mutated routing text can hand it every
+# character its contract names: a quote, a backslash, a line break, a form feed and an escape
+# byte, beside UTF-8 that passes through, and a $ and a backtick that must not expand. The
+# heredoc is quoted for that last reason: unquote it and a reworded line expands at hook launch.
+# The POSIXLY_CORRECT run guards against an escaper built on gsub: macOS awk then follows the
+# POSIX rule for a backslash in a gsub replacement, and that rule does not double it.
 rtmut=$(mktemp -d)
 cp "$ROUTER" "$rtmut/skill-router.sh"
 cp "$HERE/incompatible-crafts.txt" "$rtmut/incompatible-crafts.txt"
-mutant='Load the craft for $HOME and `id`\n\nand note the cost.'  # awk -v turns \n into a line break
+# awk -v decodes the escapes: \\ is one backslash, \n a line break, \f, \033 and \303\251 bytes.
+mutant='Load the craft for $HOME and `id`, "quoted", a\\b, x\fy\033z \303\251.\n\nand note the cost.'
 awk -v repl="$mutant" '
   /^read -r -d .. ROUTE_TEXT <</ { print; getline; print repl; next }
   { print }
 ' "$rtmut/skill-router.sh" > "$rtmut/mutated.sh"
 mv "$rtmut/mutated.sh" "$rtmut/skill-router.sh"
 chmod +x "$rtmut/skill-router.sh"
-# The mutation must have landed, or the assertion below passes without testing anything.
+# The mutation must have landed, or the assertions below pass without testing anything.
 if grep -qxF 'and note the cost.' "$rtmut/skill-router.sh"; then
   ok "  ... (routing-text mutation applied)"
 else
-  bad "routing-text mutation did not apply - the next assertion would pass vacuously"
+  bad "routing-text mutation did not apply - the next assertions would pass vacuously"
 fi
-# engage, not session-start: it carries the same routing text, and session-start would refuse for
-# want of the S projection, which this copy has no plugin tree to find.
-rt_mut_out=$(printf '{}' | "$rtmut/skill-router.sh" engage 2>/dev/null)
-case "$rt_mut_out" in
-  *$'\n'*) bad "  ... and shell-special characters in it are emitted verbatim (a raw newline broke the JSON line: $rt_mut_out)";;
-  *'$HOME'*'`id`\n\nand note the cost.'*) ok "  ... and shell-special characters in it are emitted verbatim";;
-  *) bad "  ... and shell-special characters in it are emitted verbatim (expanded or mangled: $rt_mut_out)";;
-esac
+rt_mut_want='{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"Load the craft for $HOME and `id`, \"quoted\", a\\b, x\u000cy\u001bz é.\n\nand note the cost."}}'
+for posix in 0 1; do
+  if [ "$posix" = 1 ]; then
+    rt_mut_out=$(printf '{}' | POSIXLY_CORRECT=1 "$rtmut/skill-router.sh" session-start 2>/dev/null)
+  else
+    rt_mut_out=$(printf '{}' | env -u POSIXLY_CORRECT "$rtmut/skill-router.sh" session-start 2>/dev/null)
+  fi
+  [ "$rt_mut_out" = "$rt_mut_want" ] \
+    && ok "  ... and every character in it reaches the JSON escaped exactly (POSIXLY_CORRECT=$posix)" \
+    || bad "  ... and every character in it reaches the JSON escaped exactly (POSIXLY_CORRECT=$posix, got: $rt_mut_out)"
+done
 rm -rf "$rtmut"
 
-# 16. session-start names the S projection's path, and the path is a readable file. A consumer
-#     outside the plugin (sheriff-is-in-town) has no other way to find it.
-s_path=$(printf '%s' "$rt_out" | sed -n 's/.*instead): \([^"]*\)".*/\1/p')
-if [ -n "$s_path" ] && [ -r "$s_path" ] && head -1 "$s_path" | grep -q 'every law at rung S'; then
-  ok "session-start names a readable S projection: $s_path"
-else
-  bad "session-start names a readable S projection (parsed '$s_path' from: $rt_out)"
-fi
-
-# 17. engage carries the routing and the engagement text.
+# engage carries the routing and the engagement text.
 eng_out=$(printf '{}' | "$ROUTER" engage 2>/dev/null)
 case "$eng_out" in
   *"If you're going to write code, use the laws:code skill"*'consider the laws and devices of your craft'*) ok "engage carries the routing and the engagement text";;
   *) bad "engage carries the routing and the engagement text (got: $eng_out)";;
 esac
 
-# 17a. One hook per event. Everything an event injects goes through its one entry; content too
-#      long for Claude Code's 10,000-character cap on a hook's context is cut down, never spread
-#      across more entries.
+# One hook per event. Everything an event injects goes through its one entry; content too
+# long for Claude Code's 10,000-character cap on a hook's context is cut down, never spread
+# across more entries.
 hooks_json="$HERE/../hooks.json"
 for event in SessionStart UserPromptSubmit PreToolUse; do
   n=$(awk -v ev="\"$event\"" '
@@ -376,50 +366,11 @@ done
 total=$(grep -c '"command":' "$hooks_json")
 [ "$total" = 3 ] && ok "hooks.json runs three hooks in all" || bad "hooks.json runs three hooks in all (runs $total)"
 
-# 17b. A missing or empty S projection refuses at session start: a pointer to nothing sends every
-#      audit and review pass to read nothing. Each case runs a copy of the router beside its own
-#      skills/code/references/rung-s.md.
-nos=$(mktemp -d)
-mkdir -p "$nos/hooks/scripts" "$nos/skills/code/references"
-cp "$ROUTER" "$HERE/incompatible-crafts.txt" "$nos/hooks/scripts/"
-nos_router="$nos/hooks/scripts/skill-router.sh"
-nos_s="$nos/skills/code/references/rung-s.md"
-expect_refusal() { # <label> <needle> <hook args...>
-  local label=$1 needle=$2 err rc; shift 2
-  err=$(printf '{}' | "$nos_router" "$@" 2>&1 >/dev/null); rc=$?
-  if [ "$rc" -eq 2 ] && case "$err" in *"$needle"*) true;; *) false;; esac; then
-    ok "$label"
-  else
-    bad "$label (rc=$rc, stderr: $err)"
-  fi
-}
-expect_refusal "no S projection: session-start exits 2" "missing or empty" session-start
-: > "$nos_s"
-expect_refusal "an empty S projection: session-start exits 2" "missing or empty" session-start
-rm -rf "$nos"
-
-# 17c. The session-start text carries the plugin's install path, which can hold any character
-#      but / and NUL. This plugin tree sits in a directory named with a tab, a CR, a newline, a
-#      form feed and a \001, beside a quote and a backslash. The POSIXLY_CORRECT run guards
-#      against an escaper built on gsub: macOS awk then follows the POSIX rule for a backslash in
-#      a gsub replacement, as gawk and mawk always do, and that rule did not double it.
-ctl=$(mktemp -d)
-ctl_root="$ctl/$(printf 'a\tb\r\nc\fd\001e"f\\g')"
-mkdir -p "$ctl_root/hooks/scripts" "$ctl_root/skills/code/references"
-cp "$ROUTER" "$HERE/incompatible-crafts.txt" "$ctl_root/hooks/scripts/"
-echo '## one' > "$ctl_root/skills/code/references/rung-s.md"
-for posix in 0 1; do
-  if [ "$posix" = 1 ]; then
-    ctl_out=$(printf '{}' | POSIXLY_CORRECT=1 "$ctl_root/hooks/scripts/skill-router.sh" session-start 2>/dev/null)
-  else
-    ctl_out=$(printf '{}' | env -u POSIXLY_CORRECT "$ctl_root/hooks/scripts/skill-router.sh" session-start 2>/dev/null)
-  fi
-  case "$ctl_out" in
-    *'a\tb\r\nc\u000cd\u0001e\"f\\g/skills/code/references/rung-s.md"'*) ok "every control character, quote and backslash in the install path is JSON-escaped (POSIXLY_CORRECT=$posix)";;
-    *) bad "every control character, quote and backslash in the install path is JSON-escaped (POSIXLY_CORRECT=$posix, got: $ctl_out)";;
-  esac
-done
-rm -rf "$ctl"
+# A refusal's reason quotes the skill name, and json_field hands it over undecoded, so an
+# escaped backslash in the payload reaches the escaper as two backslashes and must leave as four.
+esc_out=$(run guard "$(skill_payload ESC1 'laws:a\\b' ESCAGENT 'laws:a__b')")
+assert_deny "a backslash in a refused skill name is JSON-escaped" "$esc_out" \
+  '"permissionDecisionReason":"laws:a\\\\b is this agent'"'"'s system prompt'
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

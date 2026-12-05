@@ -1,6 +1,5 @@
 ## [LAW:nothing-unseen] - fly by instruments
 
-<!-- rung: S -->
 **A running system must expose enough of itself that its state can be reconstructed
 from its outputs alone - for questions nobody thought to ask in advance - in all three
 of its conditions: when it is working, when it is not, and when nobody yet knows
@@ -140,7 +139,6 @@ def sync(items, run):
     # sink=file with sink_error set: the exporter was down; the record exists anyway.
 ```
 
-<!-- rung: M -->
 The temptation arrives as: *"I'll get it working first and add logging after."* Refuse
 it. "After" produces exactly the thin, inconsistent bolt-on the law exists to prevent,
 because instrumentation added once the shape is set goes where the incidents were, not
@@ -160,11 +158,9 @@ gets missed: a session doing feature work in an uninstrumented codebase is not w
 instrumentation, would never think to load the bindings, and is exactly the session
 that has to stand the floor up before its change can fly.
 
-<!-- rung: S -->
 Diagnostic: *if this ran at 3 a.m. and did nothing, could anyone tell that from it not
 having run - and could they say, from the outputs alone, why it did what it did?*
 
-<!-- rung: S -->
 Dynamic twin of `[LAW:types-are-the-program]` - the type closes what can exist, the
 panel closes what can happen unseen - and an instance of `[FRAMING:representation]`: the
 telemetry is the map of the run, an absent map is not a blank territory, and a map
