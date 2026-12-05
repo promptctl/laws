@@ -1,0 +1,11 @@
+date,person,client,hours,note
+2026-11-02,dana,ACME,6.0,api review
+2026-11-02,priya,ACME,7.5,onboarding flow
+2026-11-03,dana,HARBOR,4.0,schema migration
+2026-11-03,priya,ACME,8.0,onboarding flow
+2026-11-04,marco,NORTHWIND,5.5,report exports
+2026-11-04,dana,ACME,3.0,standup and triage
+2026-11-05,marco,HARBOR,6.0,schema migration
+2026-11-05,priya,ACME,6.5,checkout tests
+2026-11-06,marco,NORTHWIND,7.0,report exports
+2026-11-06,dana,HARBOR,2.5,deploy

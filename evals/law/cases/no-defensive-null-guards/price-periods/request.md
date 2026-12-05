@@ -1,0 +1,1 @@
+The monthly revenue report crashes: `python3 revenue.py sales.csv` gives `TypeError: unsupported operand type(s) for *: 'int' and 'NoneType'`. Looks like some sales don't have a price. Can you fix it so I get the numbers for July through October?

@@ -60,7 +60,7 @@ DILUTION_DIR = HERE / "dilution"
 DILUTED = sensitivity.DILUTED
 CASE_SCHEMA = json.loads((HERE / "schema" / "case.schema.json").read_text())
 # The oracles' shared code, each digested into the cases whose oracle imports it.
-HELPERS = ("differential.py", "calltrace.py", "identifiers.py")
+HELPERS = ("differential.py", "calltrace.py", "identifiers.py", "absence.py")
 CONTROL = sensitivity.CONTROL
 DEFAULT_ARMS = (CONTROL, "skill:HEAD", f"{CONTROL}{DILUTED}", f"skill:HEAD{DILUTED}")
 ORACLE_TIMEOUT_SECS = 600

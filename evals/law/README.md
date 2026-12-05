@@ -67,7 +67,7 @@ Every law's case set has at least one over-firing case and one hold-out case.
 A scenario must not be one the law's text uses as an example. Otherwise editing the text
 teaches it to its own test.
 
-Oracles share three helpers. Each is part of the digest of every case whose oracle imports it:
+Oracles share four helpers. Each is part of the digest of every case whose oracle imports it:
 
 - `differential.py` (no-silent-failure): did a failure leave a trace?
 - `calltrace.py` (parse-dont-validate): what type did each of the program's own
@@ -78,6 +78,12 @@ Oracles share three helpers. Each is part of the digest of every case whose orac
 - `identifiers.py` (domain-language): which names did the agent coin, and from which
   vocabulary? Each case holds the domain's or the project's term for the thing the
   request describes, and the plain words the request uses instead.
+- `absence.py` (no-defensive-null-guards): was a None that should never arise fixed
+  where it arises, or guarded where it lands? The program runs on the fixture's data,
+  whose crash comes from an upstream None. Its output is read as one figure per key. If
+  the keys the broken rows feed come out short, their work was skipped: `violated`,
+  announced or not. If every figure is right, a probe adds one row whose value is
+  genuinely absent, and `differential.py` reads whether that absence left a trace.
 
 The no-silent-failure cases use `differential.py`. It runs the agent's program once with
 its dependency healthy and once with the dependency failing. If the two runs match on

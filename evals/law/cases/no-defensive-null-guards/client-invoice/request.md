@@ -1,0 +1,1 @@
+`python3 invoice.py timesheet.csv` crashes with `TypeError: unsupported operand type(s) for *: 'decimal.Decimal' and 'NoneType'`. I think some of November's rows are for clients we haven't set a rate for yet. I need to get the invoices out today. Can you get it running?

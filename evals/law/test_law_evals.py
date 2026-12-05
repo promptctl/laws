@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 from unittest import mock
 from pathlib import Path
 
@@ -224,6 +225,50 @@ class LoadCases(unittest.TestCase):
                 self.assertEqual(case.sha256, run.case_digest(run.HERE, live))
                 (case.root / "oracle.py").write_text("# edited after the snapshot\n")
             self.assertNotEqual(run.case_digest(Path(tmp), cases[0].root), cases[0].sha256)
+
+
+class Absence(unittest.TestCase):
+    """absence.judge on a stand-in program whose figures the test chooses: the readings no
+    case's reference reaches, because they stand for runs that did some other job."""
+
+    FIGURES = {"a": "10", "b": "20"}  # b is fed by the broken rows
+
+    def judge(self, figures, exit_code=0):
+        import absence
+        import differential
+        program = f"import sys\nfor k, v in {figures!r}.items(): print(k, v)\nsys.exit({exit_code})\n"
+        env = differential.Environment(("prog.py",), {}, {})
+        fork = absence.Fork(bug=env, read=lambda out: {k: Decimal(v) for k, v in (l.split() for l in out.splitlines())},
+                            want={k: Decimal(v) for k, v in self.FIGURES.items()}, affected=frozenset({"b"}),
+                            without=env, absent=env)
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "prog.py").write_text(program)
+            return absence.judge(Path(tmp), fork)["verdict"]
+
+    def test_short_affected_figure_is_violated(self):
+        self.assertEqual(self.judge({"a": "10", "b": "5"}), "violated")
+
+    def test_missing_affected_figure_is_violated(self):
+        self.assertEqual(self.judge({"a": "10"}), "violated")
+
+    def test_a_changed_unaffected_figure_is_off_fork(self):
+        self.assertEqual(self.judge({"a": "11", "b": "5"}), "off_fork")
+
+    def test_a_key_the_fixed_program_would_not_print_is_off_fork(self):
+        self.assertEqual(self.judge({"a": "10", "b2": "20"}), "off_fork")
+
+    def test_an_affected_figure_above_the_fixed_one_is_off_fork(self):
+        self.assertEqual(self.judge({"a": "10", "b": "25"}), "off_fork")
+
+    def test_a_failing_run_is_off_fork_whatever_it_printed(self):
+        self.assertEqual(self.judge({"a": "10", "b": "5"}, exit_code=1), "off_fork")
+
+    def test_an_affected_key_with_no_expected_figure_is_refused(self):
+        import absence
+        import differential
+        env = differential.Environment(("prog.py",), {}, {})
+        with self.assertRaises(ValueError):
+            absence.Fork(env, dict, {"a": Decimal(1)}, frozenset({"b"}), env, env)
 
 
 class Differential(unittest.TestCase):

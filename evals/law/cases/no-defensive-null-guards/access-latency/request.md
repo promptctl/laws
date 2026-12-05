@@ -1,0 +1,1 @@
+`python3 latency.py access.log` has started dying with `TypeError: 'NoneType' object is not subscriptable` on today's log. It worked fine last week. Can you fix it? I need today's p95s for the standup.

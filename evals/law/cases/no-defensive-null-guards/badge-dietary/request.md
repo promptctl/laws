@@ -1,0 +1,1 @@
+Catering asked for the dietary notes on the conference badges. Can you add a third line like `Diet: vegetarian` to the badge of everyone who gave one? Most people left it blank, and their badges should stay exactly as they are. It's `python3 badges.py attendees.csv`.
