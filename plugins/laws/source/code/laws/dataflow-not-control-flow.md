@@ -1,6 +1,5 @@
 ## [LAW:dataflow-not-control-flow] - the riverbed does not move
 
-<!-- rung: S -->
 **Software structure mirrors data flow, not control flow. The same operations execute
 in the same order on every invocation; variability lives in the values - nulls, empty
 collections, discriminated unions - never in whether operations run. Side effects are
@@ -53,17 +52,14 @@ replace without impacting others. Notice the shape of the fix: **always** replac
 **when/and/only**, and the one remaining branch is the domain's own enum - the
 discriminator the type was supposed to carry all along.
 
-<!-- rung: M -->
 The temptation arrives as: *"I'll just add an `if` to skip it in that case."* Refuse
 it. The redirect: restructure so the operation always runs and the data decides what
 happens - a default value, an empty collection, an identity operation, a
 discriminated variant handled exhaustively.
 
-<!-- rung: S -->
 Diagnostic: *does the set of operations executed depend on the input? It shouldn't -
 only the values flowing through them should.*
 
-<!-- rung: S -->
 Instance of `[LAW:types-are-the-program]`: variability in values is variability the type
 carries and the compiler checks; variability in whether code runs is invisible to
 the type system, forever.

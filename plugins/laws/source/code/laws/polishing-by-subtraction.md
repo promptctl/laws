@@ -1,6 +1,5 @@
 ## [LAW:polishing-by-subtraction] - a pass that grew the code was a patch
 
-<!-- rung: S -->
 **Improving code removes material. A pass that adds - another guard, another helper,
 another case, a comment explaining the mess - is patching, not polishing. The smooth
 version is *smaller* than the rough one, because the constraints absorbed the work the
@@ -41,7 +40,6 @@ a defaulting branch plus a comment describing the default. When explicitness get
 to justify the longer version, ask whether the fact actually moved somewhere more
 visible or merely got stated more times. Repetition is not explicitness.
 
-<!-- rung: M -->
 The temptation arrives as: *"this version is clearer, even if it's a bit longer."*
 Refuse it. Clarity is the alibi every bloated pass uses - nobody has ever added forty
 lines and called it obfuscation. The redirect: if the code needed explaining, the need
@@ -50,11 +48,9 @@ version you are reaching for is usually the shorter one you have not found yet. 
 this failure never announces itself - each pass is defensible alone, no single one is
 to blame, and the codebase only ever grows.
 
-<!-- rung: S -->
 Diagnostic: *did this pass leave less code than it found - and if not, what constraint
 did I fail to lift?*
 
-<!-- rung: S -->
 Instance of `[LAW:types-are-the-program]` - the discipline that follows once constraints do
 the work - and the enforcement arm of `[LAW:carrying-cost]`, which is why growth is never
 free.

@@ -1,6 +1,5 @@
 ## [LAW:comments-carry-meaning] - the code is the mechanism; the comment is the meaning
 
-<!-- rung: S -->
 **A comment earns its place by standing at an altitude the code does not: the intent
 behind the mechanism, a relationship to code elsewhere, the reason for this way and
 not another - or the mechanism itself lifted into a simplification that meets a reader
@@ -39,7 +38,6 @@ place it matters.
 - WRONG: `// bump the wait a bit each time so we don't hammer the server`
 - RIGHT: `// exponential backoff with full jitter; the schedule lives in RetryPolicy`
 
-<!-- rung: M -->
 So a comment dies three deaths. *"A quick line restating this helps the next reader"*:
 only if it rises above the code - a same-altitude echo helps no one and lies the first
 time the code changes and the words don't. *"This just says what the code says, delete
@@ -55,12 +53,10 @@ standing in for a word the subject already has is a translation nobody asked for
 never flood the other way: the author's mood, the ticket's backstory, the whole domain
 re-taught belong outside the frame, not in the caption.
 
-<!-- rung: S -->
 Diagnostic: *does this comment stand at an altitude the code does not - a
 simplification, an intent, a relationship - scoped to this code and spoken in the
 domain's own words, then the project's?*
 
-<!-- rung: S -->
 Instance of `[LAW:one-source-of-truth]`, but only at the code's own altitude: a same-altitude
 echo is a divergent second copy that will drift, while a comment pitched higher is a
 distinct rendering for a reader the code doesn't reach, not a rival source; a coined

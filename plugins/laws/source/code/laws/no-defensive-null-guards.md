@@ -1,6 +1,5 @@
 ## [LAW:no-defensive-null-guards] - fix the front door, fire the guards
 
-<!-- rung: S -->
 **Null checks are valid only at real boundaries or where a value explicitly
 represents optionality. If a value should never be null, the fix is making it
 never-null - not adding a guard that silently skips the work.**
@@ -45,7 +44,6 @@ function render(user: User) {    // the signature states the precondition
 // everything below breathes typed, guaranteed air.
 ```
 
-<!-- rung: M -->
 The temptation arrives as: *"it crashed on null once - I'll add a check."* Refuse it.
 The check doesn't fix the bug; it launders the bug into silence. The redirect: ask
 *why* the value could be null. Broken initialization order? Fix the order. A missing
@@ -53,10 +51,8 @@ invariant? Encode it. Genuinely optional in the domain? Then say so in the type 
 discriminated value the body must handle by structure, exhaustively - not with a
 skip-shaped `if`.
 
-<!-- rung: S -->
 Diagnostic: *why can this be null - and should it be able to?*
 
-<!-- rung: S -->
 Instance of `[LAW:types-are-the-program]` (a guard is the body begging for the optionality
 to be lifted into the type) and of `[LAW:dataflow-not-control-flow]` (a guard with no else
 is an operation that sometimes doesn't run).

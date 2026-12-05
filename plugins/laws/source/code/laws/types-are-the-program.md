@@ -1,6 +1,5 @@
 ## [LAW:types-are-the-program] - the types are the program
 
-<!-- rung: S -->
 **Choose the strongest theorem about your data that is still true: every legal state
 representable, every illegal state unrepresentable. The implementation is residue.**
 
@@ -46,7 +45,6 @@ type Source =
 // guard, so there are no guards.
 ```
 
-<!-- rung: M -->
 The temptation arrives precisely when implementation feels hard: *"I'll just handle
 that case in the body."* That is the moment a crystal forms - the moment a piece of
 code becomes single-purpose, the moment leverage flips below one. **Hardness is
@@ -66,11 +64,9 @@ crystallizing, not smoothing. Worry the stone smooth - keep removing material un
 your hand finds nothing to catch on. The code is not done when it works; it is done
 when there are no rough bits left to snag on.
 
-<!-- rung: S -->
 Diagnostic: *if the body branches or guards, what discriminator or constraint is the
 type missing?*
 
-<!-- rung: S -->
 Primary law of `[FRAMING:parts-and-seams]` - the "what seams are made of" face - and
 the machine-checked summit of `[FRAMING:representation]`: a type is the one map the
 compiler redraws for free on every build. Every law below is an instance of this one

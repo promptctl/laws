@@ -2,7 +2,7 @@ Each version's section is written in the PR that bumps `.claude-plugin/plugin.js
 
 ## v0.53.0 - 2026-12-05
 
-- laws(code): `skills/code/references/rung-s.md` is deleted and the generator no longer writes it. Session start no longer names its path, and no longer refuses to start when it is missing. Rung S is still a rung a profile can give a law. A skill that read the file by the session-start path should load `laws:code` instead
+- laws(code): the S/M/L rungs are gone. `skills/code/references/rung-s.md` and `rung-m.md` are deleted, along with the rung markers in the law sources, the profile that gave each law a rung, and the proposed rung table. The generator writes `SKILL.md` and `agents/code.md` only, and their text is unchanged: the profile gave every law L. Session start no longer names the `rung-s.md` path, and no longer refuses to start when it is missing. A skill that read either file by path should load `laws:code` instead
 
 ## v0.52.0 - 2026-11-22
 

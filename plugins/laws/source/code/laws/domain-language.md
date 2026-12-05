@@ -1,6 +1,5 @@
 ## [LAW:domain-language] - the territory already has names
 
-<!-- rung: S -->
 **Name things in the language of their domain: the term another expert in the subject
 would recognize with no explanation. Where the project has its own names, use those
 too, spelled as the project spells them; where a subsystem names more finely still,
@@ -43,7 +42,6 @@ RIGHT: `IdempotencyKey`; `// exponential backoff with full jitter; the schedule 
 in RetryPolicy`; `Settlement` in both places; `// ring buffer: writes wrap at capacity
 and overwrite the oldest entry`.
 
-<!-- rung: M -->
 The temptation arrives in two voices. *"The standard term is jargon - my own phrase
 will read more naturally."* The term is the shared language; your phrase is a second
 name for one thing, and now every reader has to work out whether the two agree. *"An
@@ -53,12 +51,10 @@ reader learns the analogy instead of the subject. Refuse both. The redirect: fin
 word the domain uses - the textbook, the RFC, the spec, the project's glossary - and
 use it. Simplify the mechanism as far as the reader needs; keep the nouns.
 
-<!-- rung: S -->
 Diagnostic: *would an expert in this subject, reading this name or comment cold,
 recognize the concept without a word of explanation - and is it the same word the
 project's docs and types use?*
 
-<!-- rung: S -->
 Instance of `[FRAMING:representation]` - a name is a map, and the domain drew it
 first - and of `[LAW:one-source-of-truth]` at the level of vocabulary: a coined
 synonym is a second clock.

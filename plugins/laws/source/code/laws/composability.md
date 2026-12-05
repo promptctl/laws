@@ -1,6 +1,5 @@
 ## [LAW:composability] - one complete job, no hidden strings
 
-<!-- rung: S -->
 **A unit does a single complete job with no hidden dependence on any particular
 caller and no setup ritual, so it can be picked up and used anywhere. The bar for
 every task: the code you leave behind is more composable than the code you found.**
@@ -29,7 +28,6 @@ filter(predicate, items)
 // The seam is open.
 ```
 
-<!-- rung: M -->
 The temptation arrives as: *"this helper only makes sense here - I'll just couple it
 to what the caller has."* Refuse it, and refuse its bigger sibling: *"minimum work to
 close the ticket."* That filter is the one that guarantees crystallization, because
@@ -53,9 +51,7 @@ designing for specific futures; you are designing so the blocks do not close off
 option space. Crystals trap: escaping one means breaking it (high blast radius) or
 growing another beside it (compounding the trap). Smooth blocks leave the corner open.
 
-<!-- rung: S -->
 Diagnostic: *could a stranger use this unit correctly without reading its caller?*
 
-<!-- rung: S -->
 Consequence of `[LAW:decomposition]` + `[LAW:types-are-the-program]`: cut at the joints, make
 the seams exact, and composability is what falls out.

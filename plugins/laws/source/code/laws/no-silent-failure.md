@@ -1,6 +1,5 @@
 ## [LAW:no-silent-failure] - never remove the battery from the smoke alarm
 
-<!-- rung: S -->
 **Errors surface loudly. Suppressing them, defaulting past them, or silently falling
 back to a different data source is forbidden. If the primary path fails: stop and
 report. Don't improvise.**
@@ -36,18 +35,15 @@ count=$(query_ready_items) || { echo "ERROR: ready-items query failed" >&2; exit
 # The failure is loud, located, and stops the line before wrongness propagates.
 ```
 
-<!-- rung: M -->
 The temptation arrives as: *"this error is just noise - silence it and move on."*
 Refuse it. If a command can fail, that failure is meaningful. Let it fail, let it be
 loud, fix the cause. The redirect: validate after every external call - exit code
 zero? output non-empty? parses as expected? values sane? - and abort with a clear
 message on any miss.
 
-<!-- rung: S -->
 Diagnostic: *if this fails at 3 a.m., does anyone find out - and does the message
 say where to look?*
 
-<!-- rung: S -->
 Instance of `[FRAMING:representation]` (an error is the truth; suppressing it is
 falsifying the map) and sibling of `[LAW:verifiable-goals]`: loud failure is what makes
 verification mean anything.

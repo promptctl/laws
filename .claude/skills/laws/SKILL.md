@@ -43,16 +43,11 @@ care. Simple is the goal, not a step toward something more impressive.
    under `plugins/laws/source/code/`: one file per law and per framing, plus the
    preamble, bindings, recap, `skeleton.md` for order and part headings, and the frontmatter
    heads `skill-head.md` and `agent-head.md`. Then run
-   `python3 plugins/laws/source/generate.py`, which also writes the S and M projections
-   under `plugins/laws/skills/code/references/` and the agent `plugins/laws/agents/code.md`. Commit the sources and the outputs
-   together. A law's rung is a one-line edit to `profiles/default.toml`. The header comment's rule
-   against deduplicating or compressing applies to the sources. A source is that file
-   cut at its seams, not a new place to tidy. The `<!-- rung: S -->` and
-   `<!-- rung: M -->` lines mark which paragraphs serve which rung of hold. Keep them on
-   the statement, the Diagnostic line, and the lineage line (S), and on the temptation
-   script and its redirect (M); when the redirect is a procedure, mark each of its
-   paragraphs M. The generator refuses a law whose statement, directly under the heading, is not
-   S-marked, or that has no S-marked Diagnostic.
+   `python3 plugins/laws/source/generate.py`, which also writes the agent
+   `plugins/laws/agents/code.md`. Commit the sources and the outputs together. The header
+   comment's rule against deduplicating or compressing applies to the sources. A source is
+   that file cut at its seams, not a new place to tidy. The generator refuses a law whose
+   paragraph under the heading is not its bold statement, or that has no Diagnostic line.
 
 ## Workflow
 
