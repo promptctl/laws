@@ -149,6 +149,11 @@ class Refusals(unittest.TestCase):
             tree.edit("laws/one-way-deps.md", "\nDiagnostic:", "\nAsk:")
             self.assertRefused(tree, "'one-way-deps'", "Diagnostic")
 
+    def test_diagnostic_joined_onto_the_paragraph_before_is_refused(self):
+        with SourceTree() as tree:
+            tree.edit("laws/one-way-deps.md", "\n\nDiagnostic:", "\nDiagnostic:")
+            self.assertRefused(tree, "'one-way-deps'", "Diagnostic")
+
     def test_law_without_bold_statement_is_named(self):
         with SourceTree() as tree:
             tree.edit("laws/single-enforcer.md", "**Any cross-cutting", "Any cross-cutting")
@@ -157,7 +162,7 @@ class Refusals(unittest.TestCase):
     def test_unknown_directive_is_refused(self):
         for unknown in ("<!-- law-index:x -->", "<!-- rung: S -->"):
             with self.subTest(unknown=unknown), SourceTree() as tree:
-                tree.edit("laws/one-way-deps.md", "\nDiagnostic:", f"\n{unknown}\nDiagnostic:")
+                tree.edit("laws/one-way-deps.md", "\n\nDiagnostic:", f"\n\n{unknown}\n\nDiagnostic:")
                 self.assertRefused(tree, "unknown directive")
 
     def test_directive_with_stray_whitespace_is_refused(self):

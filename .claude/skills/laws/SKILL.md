@@ -47,7 +47,8 @@ care. Simple is the goal, not a step toward something more impressive.
    `plugins/laws/agents/code.md`. Commit the sources and the outputs together. The header
    comment's rule against deduplicating or compressing applies to the sources. A source is
    that file cut at its seams, not a new place to tidy. The generator refuses a law whose
-   paragraph under the heading is not its bold statement, or that has no Diagnostic line.
+   paragraph under the heading is not its bold statement, or that has no paragraph opening
+   with `Diagnostic:`.
 
 ## Workflow
 

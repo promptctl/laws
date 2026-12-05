@@ -60,8 +60,9 @@ assert_allow "a medium after a non-medium is still the first, allowed" \
   "$(run guard "$(skill_payload S1 laws:code)")"
 
 # The first medium load is allowed. That it was recorded as laws:code is asserted
-# behaviorally by case 4, whose deny reason names laws:code - so no structural probe
-# of the lock file is needed (or wanted: it would pin the router's internal layout).
+# behaviorally by the incompatible-craft refusal below, whose deny reason names laws:code -
+# so no structural probe of the lock file is needed (or wanted: it would pin the router's
+# internal layout).
 assert_allow "first medium (laws:code) allowed" "$(run guard "$(skill_payload S2 laws:code)")"
 
 # Re-loading the SAME medium is idempotent (e.g. re-routing after a compaction).
@@ -299,45 +300,48 @@ case "$(cat "$crlfpol/err.txt")" in
 esac
 rm -rf "$crlfpol"
 
-# The routing text reaches the agent VERBATIM: it is the one string every session receives.
+# Session start emits the routing text VERBATIM and nothing else: it is the one string every
+# session receives, and nothing may ride along with it.
+route=$(awk '/^read -r -d .. ROUTE_TEXT <</ { on = 1; next } /^EOT$/ { on = 0 } on' "$ROUTER")
 rt_out=$(run session-start "$(start_payload RT1 startup)")
-case "$rt_out" in
-  *'"hookEventName":"SessionStart"'*) ok "session-start emits a SessionStart payload";;
-  *) bad "session-start emits a SessionStart payload (got: $rt_out)";;
-esac
-case "$rt_out" in
-  *"If you're going to write code, use the laws:code skill"*) ok "  ... carrying the routing text";;
-  *) bad "  ... carrying the routing text (got: $rt_out)";;
-esac
+rt_want='{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"'"$route"'"}}'
+[ -n "$route" ] && [ "$rt_out" = "$rt_want" ] && ok "session-start emits exactly the routing text" \
+  || bad "session-start emits exactly the routing text (routing text '$route', got: $rt_out)"
 
-# And the prose survives shell-special characters. ROUTE_TEXT's heredoc was unquoted
-# while it interpolated the conflict clause; with that gone it is quoted, and this is
-# what says so. Unquote it again and a reworded line containing a $ or a backtick
-# expands at hook launch - or breaks the JSON - and every other test here stays green.
-# Only mutating the shipped file can see that; reading the heredoc cannot. The
-# mutant also breaks a paragraph, which must reach the JSON escaped, not raw.
+# Every emitter goes through json_escape, and only a mutated routing text can hand it every
+# character its contract names: a quote, a backslash, a line break, a form feed and an escape
+# byte, beside UTF-8 that passes through, and a $ and a backtick that must not expand. The
+# heredoc is quoted for that last reason: unquote it and a reworded line expands at hook launch.
+# The POSIXLY_CORRECT run guards against an escaper built on gsub: macOS awk then follows the
+# POSIX rule for a backslash in a gsub replacement, and that rule does not double it.
 rtmut=$(mktemp -d)
 cp "$ROUTER" "$rtmut/skill-router.sh"
 cp "$HERE/incompatible-crafts.txt" "$rtmut/incompatible-crafts.txt"
-mutant='Load the craft for $HOME and `id`\n\nand note the cost.'  # awk -v turns \n into a line break
+# awk -v decodes the escapes: \\ is one backslash, \n a line break, \f, \033 and \303\251 bytes.
+mutant='Load the craft for $HOME and `id`, "quoted", a\\b, x\fy\033z \303\251.\n\nand note the cost.'
 awk -v repl="$mutant" '
   /^read -r -d .. ROUTE_TEXT <</ { print; getline; print repl; next }
   { print }
 ' "$rtmut/skill-router.sh" > "$rtmut/mutated.sh"
 mv "$rtmut/mutated.sh" "$rtmut/skill-router.sh"
 chmod +x "$rtmut/skill-router.sh"
-# The mutation must have landed, or the assertion below passes without testing anything.
+# The mutation must have landed, or the assertions below pass without testing anything.
 if grep -qxF 'and note the cost.' "$rtmut/skill-router.sh"; then
   ok "  ... (routing-text mutation applied)"
 else
-  bad "routing-text mutation did not apply - the next assertion would pass vacuously"
+  bad "routing-text mutation did not apply - the next assertions would pass vacuously"
 fi
-rt_mut_out=$(printf '{}' | "$rtmut/skill-router.sh" engage 2>/dev/null)
-case "$rt_mut_out" in
-  *$'\n'*) bad "  ... and shell-special characters in it are emitted verbatim (a raw newline broke the JSON line: $rt_mut_out)";;
-  *'$HOME'*'`id`\n\nand note the cost.'*) ok "  ... and shell-special characters in it are emitted verbatim";;
-  *) bad "  ... and shell-special characters in it are emitted verbatim (expanded or mangled: $rt_mut_out)";;
-esac
+rt_mut_want='{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"Load the craft for $HOME and `id`, \"quoted\", a\\b, x\u000cy\u001bz é.\n\nand note the cost."}}'
+for posix in 0 1; do
+  if [ "$posix" = 1 ]; then
+    rt_mut_out=$(printf '{}' | POSIXLY_CORRECT=1 "$rtmut/skill-router.sh" session-start 2>/dev/null)
+  else
+    rt_mut_out=$(printf '{}' | env -u POSIXLY_CORRECT "$rtmut/skill-router.sh" session-start 2>/dev/null)
+  fi
+  [ "$rt_mut_out" = "$rt_mut_want" ] \
+    && ok "  ... and every character in it reaches the JSON escaped exactly (POSIXLY_CORRECT=$posix)" \
+    || bad "  ... and every character in it reaches the JSON escaped exactly (POSIXLY_CORRECT=$posix, got: $rt_mut_out)"
+done
 rm -rf "$rtmut"
 
 # engage carries the routing and the engagement text.
@@ -362,21 +366,11 @@ done
 total=$(grep -c '"command":' "$hooks_json")
 [ "$total" = 3 ] && ok "hooks.json runs three hooks in all" || bad "hooks.json runs three hooks in all (runs $total)"
 
-# A refusal's reason quotes the skill name, and json_field hands it over undecoded, so a
-# backslash, a tab, a CR and a \001 in the name reach the escaper as they are. The
-# POSIXLY_CORRECT run guards against an escaper built on gsub: macOS awk then follows the
-# POSIX rule for a backslash in a gsub replacement, and that rule does not double it.
-esc_craft=$(printf 'a\\b\t\r\001\\t')
-esc_payload=$(skill_payload ESC1 "laws:$esc_craft" ESCAGENT 'laws:a_b____t')
-for posix in 0 1; do
-  if [ "$posix" = 1 ]; then
-    esc_out=$(printf '%s' "$esc_payload" | POSIXLY_CORRECT=1 "$ROUTER" guard 2>/dev/null)
-  else
-    esc_out=$(printf '%s' "$esc_payload" | env -u POSIXLY_CORRECT "$ROUTER" guard 2>/dev/null)
-  fi
-  assert_deny "a backslash, a tab, a CR and a control character in a refused skill name are JSON-escaped (POSIXLY_CORRECT=$posix)" \
-    "$esc_out" '"permissionDecisionReason":"laws:a\\b\t\r\u0001\\t is this agent'"'"'s system prompt'
-done
+# A refusal's reason quotes the skill name, and json_field hands it over undecoded, so an
+# escaped backslash in the payload reaches the escaper as two backslashes and must leave as four.
+esc_out=$(run guard "$(skill_payload ESC1 'laws:a\\b' ESCAGENT 'laws:a__b')")
+assert_deny "a backslash in a refused skill name is JSON-escaped" "$esc_out" \
+  '"permissionDecisionReason":"laws:a\\\\b is this agent'"'"'s system prompt'
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

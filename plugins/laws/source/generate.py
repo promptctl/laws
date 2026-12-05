@@ -23,7 +23,7 @@ that file verbatim; every other skeleton line is copied as is. Inside the includ
 
 Every file under laws/ is a law and every file under framings/ a framing: its first line is
 `## [LAW:<file stem>] - ...` (or FRAMING), and the skeleton includes each one exactly once.
-A law's first paragraph is its bold statement, and a line opens `Diagnostic:`.
+A law's first paragraph is its bold statement, and a paragraph opens `Diagnostic:`.
 """
 from __future__ import annotations
 
@@ -82,8 +82,9 @@ def read_unit(path: Path, kind: str, lines: list[str]) -> Unit:
     body = [line for line in lines[1:] if line.strip()]
     if not body or not body[0].startswith("**"):
         raise SourceError(f"law {unit.token!r} ({path}): the paragraph under the heading is not a bold statement")
-    if not any(line.startswith("Diagnostic:") for line in body):
-        raise SourceError(f"law {unit.token!r} ({path}): no Diagnostic line")
+    paragraph_starts = [line for before, line in zip(lines, lines[1:]) if not before.strip()]
+    if not any(line.startswith("Diagnostic:") for line in paragraph_starts):
+        raise SourceError(f"law {unit.token!r} ({path}): no paragraph opens with Diagnostic:")
     return unit
 
 
@@ -97,28 +98,22 @@ def wrap_index(items: list[str]) -> list[str]:
 
 
 @dataclass(frozen=True)
-class Source:
-    """The sources, read and checked once; render() lays them out."""
+class IndexAt:
+    """Where an index directive stood: its text is known once every unit is read."""
 
-    lines: list[tuple[str, str]]  # (line, where it came from), every include expanded
+    name: str  # "law-index" or "framing-index"
+
+
+@dataclass(frozen=True)
+class Source:
+    """The sources, read, checked and laid out in skeleton order."""
+
+    body: str
     units: list[Unit]
-    expanded: dict[str, list[str]]  # index directive -> the lines it becomes
 
     def report(self) -> str:
         laws = sum(u.kind == "LAW" for u in self.units)
         return f"{laws} laws, {len(self.units) - laws} framings"
-
-    def render(self) -> str:
-        out: list[str] = []
-        for line, at in self.lines:
-            d = directive(line, at)
-            if d is None:
-                out.append(line)
-            elif d[0] == "include":
-                raise SourceError(f"{at}: includes do not nest")
-            else:
-                out.extend(self.expanded[d[0]])
-        return "".join(out)
 
 
 def read_head(path: Path) -> str:
@@ -137,13 +132,13 @@ def read_head(path: Path) -> str:
 
 def read_source(source: Path = SOURCE) -> Source:
     skeleton = (source / "skeleton.md").read_text().splitlines(keepends=True)
-    expanded_lines: list[tuple[str, str]] = []
+    body: list[str | IndexAt] = []
     units: list[Unit] = []
     included: set[str] = set()  # laws/ and framings/ files, as the skeleton names them
     for n, line in enumerate(skeleton, 1):
         d = directive(line, f"skeleton.md:{n}")
         if d is None:
-            expanded_lines.append((line, f"skeleton.md:{n}"))
+            body.append(line)
             continue
         if d[0] != "include":
             raise SourceError(f"skeleton.md:{n}: only include lines belong in the skeleton")
@@ -160,7 +155,14 @@ def read_source(source: Path = SOURCE) -> Source:
                 raise SourceError(f"skeleton.md:{n}: {d[1]!r} is nested; {parts[0]}/ files sit directly in it")
             units.append(read_unit(path, kind, lines))
             included.add(d[1])
-        expanded_lines.extend((l, f"{d[1]}:{i}") for i, l in enumerate(lines, 1))
+        for i, inner_line in enumerate(lines, 1):
+            inner = directive(inner_line, f"{d[1]}:{i}")
+            if inner is None:
+                body.append(inner_line)
+            elif inner[0] == "include":
+                raise SourceError(f"{d[1]}:{i}: includes do not nest")
+            else:
+                body.append(IndexAt(inner[0]))
 
     tokens = {kind: [u.token for u in units if u.kind == kind] for kind in ("LAW", "FRAMING")}
     for kind, found in tokens.items():
@@ -170,11 +172,12 @@ def read_source(source: Path = SOURCE) -> Source:
         orphans = sorted({p.relative_to(source).as_posix() for p in (source / directory).rglob("*.md")} - included)
         if orphans:
             raise SourceError(f"skeleton.md includes no line for {directory}/ files: {orphans}")
-    expanded = {
+    index = {
         "law-index": wrap_index([f"`{t}`" for t in tokens["LAW"]]),
         "framing-index": wrap_index([f"`[FRAMING:{t}]`" for t in tokens["FRAMING"]]),
     }
-    return Source(lines=expanded_lines, units=units, expanded=expanded)
+    text = "".join("".join(index[part.name]) if isinstance(part, IndexAt) else part for part in body)
+    return Source(body=text, units=units)
 
 
 @dataclass(frozen=True)
@@ -191,10 +194,9 @@ class Build:
 
 def build(source_dir: Path = SOURCE) -> Build:
     source = read_source(source_dir)
-    body = source.render()
     return Build(source=source, outputs=[
-        Output("skills/code/SKILL.md", f"{read_head(source_dir / 'skill-head.md')}\n\n{body}"),
-        Output("agents/code.md", f"{read_head(source_dir / 'agent-head.md')}\n\n{body}"),
+        Output("skills/code/SKILL.md", f"{read_head(source_dir / 'skill-head.md')}\n\n{source.body}"),
+        Output("agents/code.md", f"{read_head(source_dir / 'agent-head.md')}\n\n{source.body}"),
     ])
 
 

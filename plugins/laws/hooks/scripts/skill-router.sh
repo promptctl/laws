@@ -204,7 +204,7 @@ emit() {
 }
 
 # Refuse the tool call and hand the reason back to the agent. The reason is assembled below
-# from a skill name, so it can carry a quote in principle.
+# from a skill name, which json_field hands over undecoded, so it can carry a backslash.
 deny() {
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$(json_escape "$1")"
 }
