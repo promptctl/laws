@@ -179,11 +179,13 @@ EOF
 
 # --- emitters -------------------------------------------------------------------------
 # Escaping a value for inclusion in a JSON string. Every emitter goes through here, so the
-# rule has one home instead of a copy per call site that can drift - the divergence [LAW:one-source-of-truth] exists to prevent. Every control
-# character is escaped, so any text an emitter is handed comes out as one valid JSON string.
-# A map from character to escape, applied by concatenation, not gsub: what a backslash means in gsub's replacement differs between awks (BSD awk doubles with "\\\\",
-# gawk, mawk and POSIX mode do not), and string literals and concatenation mean the same in all
-# of them. A trailing newline in the value is dropped.
+# rule has one home instead of a copy per call site that can drift. [LAW:one-source-of-truth]
+# The quote, the backslash and every control character are escaped; bytes from 0x80 up pass
+# through as they are, so the output is valid JSON when the input is valid UTF-8.
+# A map from character to escape, applied by concatenation, not gsub: what a backslash means
+# in gsub's replacement differs between awks (BSD awk doubles with "\\\\", gawk, mawk and
+# POSIX mode do not), and string literals and concatenation mean the same in all of them.
+# A trailing newline in the value is dropped.
 json_escape() {
   printf '%s' "$1" | LC_ALL=C awk '
     BEGIN {
