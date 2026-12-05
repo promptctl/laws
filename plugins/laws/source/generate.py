@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the laws:code skill and its rung projections from plugins/laws/source/code/.
+"""Write the laws:code skill and its rung M projection from plugins/laws/source/code/.
 
 Run: python3 plugins/laws/source/generate.py          # write the outputs
      python3 plugins/laws/source/generate.py --check  # exit 1 if an output is stale
@@ -7,7 +7,6 @@ Run: python3 plugins/laws/source/generate.py          # write the outputs
 Outputs, under plugins/laws/:
 
   skills/code/SKILL.md               every law at the rung profiles/default.toml gives it
-  skills/code/references/rung-s.md   every law at S
   skills/code/references/rung-m.md   every law at M
   agents/code.md                     the laws:code agent: every law at SKILL.md's rungs,
                                      as the agent's system prompt
@@ -307,12 +306,10 @@ def build(source_dir: Path = SOURCE) -> Build:
     source = read_source(source_dir)
     profile_path = source_dir / "profiles" / f"{DEFAULT_PROFILE}.toml"
     rungs = load_profile(profile_path)
-    projection = {rung: source.render(uniform(rung, source.laws), f"all-{rung}") for rung in ("S", "M")}
     body = source.render(rungs, str(profile_path))
     return Build(source=source, outputs=[
         Output("skills/code/SKILL.md", f"{read_head(source_dir / 'skill-head.md')}\n\n{body}"),
-        Output("skills/code/references/rung-s.md", as_reference(projection["S"], "S")),
-        Output("skills/code/references/rung-m.md", as_reference(projection["M"], "M")),
+        Output("skills/code/references/rung-m.md", as_reference(source.render(uniform("M", source.laws), "all-M"), "M")),
         Output("agents/code.md", f"{read_head(source_dir / 'agent-head.md')}\n\n{body}"),
     ])
 

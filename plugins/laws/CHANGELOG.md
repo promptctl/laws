@@ -1,5 +1,9 @@
 Each version's section is written in the PR that bumps `.claude-plugin/plugin.json` beside this file; `claude plugin tag plugins/laws --push` then publishes it as the release notes. Procedure: https://github.com/promptctl/.github/blob/master/RELEASING.md
 
+## v0.53.0 - 2026-12-05
+
+- laws(code): `skills/code/references/rung-s.md` is deleted and the generator no longer writes it. Session start no longer names its path, and no longer refuses to start when it is missing. Rung S is still a rung a profile can give a law. A skill that read the file by the session-start path should load `laws:code` instead
+
 ## v0.52.0 - 2026-11-22
 
 - laws(install-lit-workflow): new skill, `/laws:install-lit-workflow`, which installs the plugin's lit workflows when a person runs it. It replaces the SessionStart hook added in 0.51.0, which is removed along with its rule change: the router's one-injecting-hook-per-event wording and test are back to one hook per event. The skill copies the definitions where the hook linked them, so an update to the plugin cannot leave lit reading nothing, and lit says nothing about a link that points at nothing. Running it again brings the copies up to date and removes any the plugin no longer ships. Anyone who got the 0.51.0 links keeps them until they run the skill, which replaces each link with a copy

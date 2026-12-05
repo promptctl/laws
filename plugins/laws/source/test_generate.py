@@ -107,16 +107,16 @@ class Projections(unittest.TestCase):
         return {o.path: o.text for o in generate.build().outputs}
 
     def test_s_is_inside_m_is_inside_l(self):
-        out = self.outputs()
-        all_l = generate.read_source().render(generate.uniform("L", generate.read_source().laws), "all-L")
-        for inner, outer in (("skills/code/references/rung-s.md", out["skills/code/references/rung-m.md"]),
-                             ("skills/code/references/rung-m.md", all_l)):
+        source = generate.read_source()
+        at = {rung: source.render(generate.uniform(rung, source.laws), f"all-{rung}") for rung in generate.LADDER}
+        for inner, outer in (("S", "M"), ("M", "L")):
             with self.subTest(inner=inner):
-                outside = [p for p in paragraphs(out[inner])[1:] if p not in paragraphs(outer)]
+                outside = [p for p in paragraphs(at[inner]) if p not in paragraphs(at[outer])]
                 self.assertEqual(outside, [])
 
     def test_s_holds_only_the_s_marked_paragraphs(self):
-        s = section(self.outputs()["skills/code/references/rung-s.md"], "no-mode-explosion")
+        source = generate.read_source()
+        s = section(source.render(generate.uniform("S", source.laws), "all-S"), "no-mode-explosion")
         self.assertIn("**New flags, options, and modes", s)
         self.assertIn("Diagnostic: *who deletes this flag", s)
         self.assertIn("Instance of `[LAW:one-type-per-behavior]`", s)
@@ -193,7 +193,7 @@ class StalenessCheck(unittest.TestCase):
             code, out, err = tree.generate()
             self.assertIn("water flows uphill", tree.target.read_text())
             self.assertIn("water flows uphill", (tree.plugin_dir / "skills/code/references/rung-m.md").read_text())
-        self.assertIn("wrote skills/code/SKILL.md, skills/code/references/rung-s.md, skills/code/references/rung-m.md,"
+        self.assertIn("wrote skills/code/SKILL.md, skills/code/references/rung-m.md,"
                       " agents/code.md in", out)
         self.assertEqual((code, err), (0, ""))
 

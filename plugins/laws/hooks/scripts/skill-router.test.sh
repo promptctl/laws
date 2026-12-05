@@ -335,8 +335,6 @@ if grep -qxF 'and note the cost.' "$rtmut/skill-router.sh"; then
 else
   bad "routing-text mutation did not apply - the next assertion would pass vacuously"
 fi
-# engage, not session-start: it carries the same routing text, and session-start would refuse for
-# want of the S projection, which this copy has no plugin tree to find.
 rt_mut_out=$(printf '{}' | "$rtmut/skill-router.sh" engage 2>/dev/null)
 case "$rt_mut_out" in
   *$'\n'*) bad "  ... and shell-special characters in it are emitted verbatim (a raw newline broke the JSON line: $rt_mut_out)";;
@@ -344,15 +342,6 @@ case "$rt_mut_out" in
   *) bad "  ... and shell-special characters in it are emitted verbatim (expanded or mangled: $rt_mut_out)";;
 esac
 rm -rf "$rtmut"
-
-# 16. session-start names the S projection's path, and the path is a readable file. A consumer
-#     outside the plugin (sheriff-is-in-town) has no other way to find it.
-s_path=$(printf '%s' "$rt_out" | sed -n 's/.*instead): \([^"]*\)".*/\1/p')
-if [ -n "$s_path" ] && [ -r "$s_path" ] && head -1 "$s_path" | grep -q 'every law at rung S'; then
-  ok "session-start names a readable S projection: $s_path"
-else
-  bad "session-start names a readable S projection (parsed '$s_path' from: $rt_out)"
-fi
 
 # 17. engage carries the routing and the engagement text.
 eng_out=$(printf '{}' | "$ROUTER" engage 2>/dev/null)
@@ -375,51 +364,6 @@ for event in SessionStart UserPromptSubmit PreToolUse; do
 done
 total=$(grep -c '"command":' "$hooks_json")
 [ "$total" = 3 ] && ok "hooks.json runs three hooks in all" || bad "hooks.json runs three hooks in all (runs $total)"
-
-# 17b. A missing or empty S projection refuses at session start: a pointer to nothing sends every
-#      audit and review pass to read nothing. Each case runs a copy of the router beside its own
-#      skills/code/references/rung-s.md.
-nos=$(mktemp -d)
-mkdir -p "$nos/hooks/scripts" "$nos/skills/code/references"
-cp "$ROUTER" "$HERE/incompatible-crafts.txt" "$nos/hooks/scripts/"
-nos_router="$nos/hooks/scripts/skill-router.sh"
-nos_s="$nos/skills/code/references/rung-s.md"
-expect_refusal() { # <label> <needle> <hook args...>
-  local label=$1 needle=$2 err rc; shift 2
-  err=$(printf '{}' | "$nos_router" "$@" 2>&1 >/dev/null); rc=$?
-  if [ "$rc" -eq 2 ] && case "$err" in *"$needle"*) true;; *) false;; esac; then
-    ok "$label"
-  else
-    bad "$label (rc=$rc, stderr: $err)"
-  fi
-}
-expect_refusal "no S projection: session-start exits 2" "missing or empty" session-start
-: > "$nos_s"
-expect_refusal "an empty S projection: session-start exits 2" "missing or empty" session-start
-rm -rf "$nos"
-
-# 17c. The session-start text carries the plugin's install path, which can hold any character
-#      but / and NUL. This plugin tree sits in a directory named with a tab, a CR, a newline, a
-#      form feed and a \001, beside a quote and a backslash. The POSIXLY_CORRECT run guards
-#      against an escaper built on gsub: macOS awk then follows the POSIX rule for a backslash in
-#      a gsub replacement, as gawk and mawk always do, and that rule did not double it.
-ctl=$(mktemp -d)
-ctl_root="$ctl/$(printf 'a\tb\r\nc\fd\001e"f\\g')"
-mkdir -p "$ctl_root/hooks/scripts" "$ctl_root/skills/code/references"
-cp "$ROUTER" "$HERE/incompatible-crafts.txt" "$ctl_root/hooks/scripts/"
-echo '## one' > "$ctl_root/skills/code/references/rung-s.md"
-for posix in 0 1; do
-  if [ "$posix" = 1 ]; then
-    ctl_out=$(printf '{}' | POSIXLY_CORRECT=1 "$ctl_root/hooks/scripts/skill-router.sh" session-start 2>/dev/null)
-  else
-    ctl_out=$(printf '{}' | env -u POSIXLY_CORRECT "$ctl_root/hooks/scripts/skill-router.sh" session-start 2>/dev/null)
-  fi
-  case "$ctl_out" in
-    *'a\tb\r\nc\u000cd\u0001e\"f\\g/skills/code/references/rung-s.md"'*) ok "every control character, quote and backslash in the install path is JSON-escaped (POSIXLY_CORRECT=$posix)";;
-    *) bad "every control character, quote and backslash in the install path is JSON-escaped (POSIXLY_CORRECT=$posix, got: $ctl_out)";;
-  esac
-done
-rm -rf "$ctl"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
