@@ -46,12 +46,8 @@ trustworthy as the code grows. Held beside `laws:code`.
 its outputs, the smallest shape that satisfies the law before any backend exists, and
 how coverage grows across a codebase that emits nothing yet. Held beside `laws:code`.
 
-**The law review** (`laws:law-review`) - a code review whose standard is the laws. It
-loads `laws:code`, then reads the diff and the code the diff touches or works around:
-citations the code does not live up to, decisions missing their citation, special
-cases, and the edge cases a design made possible. Working code that breaks a law is a
-finding, and every finding is reported. Two of its hand-offs name skills from the
-skillz plugin (`lets-take-a-step-back`, `something-just-came-up`).
+**The law review** (`laws:law-review`) checks the change and its effects against
+`laws:code`. Fix concrete bugs in scope even if the fix adds code. On passes 1–2, weigh other improvements against their cost. From pass 3, bug fixes only. `NO MAJOR FINDINGS` or no accepted majors ends review of this work, even after edits or handoff. Otherwise re-review only substantial fixes to accepted majors that need independent verification.
 
 **The plan review** (`laws:plan-review`) - a review of an implementation plan against
 the laws, before the code exists. A plan settles a strategy and leaves the rest to
