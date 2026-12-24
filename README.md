@@ -73,8 +73,8 @@ every message, because guidance only works if it's loaded when the work begins.
 
 The two reviews of a ticket's work are asked for by the ticket tracker, in projects that
 use [lit](https://github.com/promptctl/links-issue-tracker). The plugin ships two lit
-workflows, and `/laws:install-lit-workflow` puts them in lit's global layer, so they
-reach every project lit tracks: lit asks for the plan review as a ticket leaves
+workflows and registers them with lit at session start, so they reach every project lit
+tracks while the plugin is enabled: lit asks for the plan review as a ticket leaves
 planning, and for the law review as a ticket enters review.
 
 ## Why four bodies of guidance instead of one
@@ -99,10 +99,11 @@ the point of the plugin. It's what keeps the point from eating itself.
 That gives you the skills and the hooks. The hooks are pure bash - no dependencies,
 nothing to configure. Nothing else is required.
 
-To have lit ask for the reviews, run `/laws:install-lit-workflow`. It copies the
-plugin's lit workflows into `~/.config/links-issue-tracker/workflows/laws/`, or the same
-path under `$XDG_CONFIG_HOME` when that is set, and lit reads them from there. Run it
-once per machine, and again after the plugin updates.
+With lit installed, lit asks for the reviews with nothing more to do: at session start
+the hook runs `lit workflows register` on the plugin's `workflows/` directory, and lit
+reads the two definitions from there for the rest of the session. This needs a lit with
+`lit workflows register`. A project or global lit workflow with the same id,
+`laws-plan-review` or `laws-law-review`, overrides or switches one off.
 
 ## Looking for clean-room, spec or backlog?
 
@@ -150,6 +151,6 @@ it - read it before editing any skill body here.
 The hooks write only under your temp directory, and only for the session at hand - the
 lock directories that record which crafts are engaged. Nothing of theirs persists.
 
-If you ran `/laws:install-lit-workflow`, its copies do persist. Delete
-`~/.config/links-issue-tracker/workflows/laws` (under `$XDG_CONFIG_HOME` when that is
-set) to remove them.
+The lit workflows go with the plugin. If an earlier version's `/laws:install-lit-workflow`
+copied them into `~/.config/links-issue-tracker/workflows/laws` (under `$XDG_CONFIG_HOME`
+when that is set), those copies persist and outrank the plugin's: delete that directory.

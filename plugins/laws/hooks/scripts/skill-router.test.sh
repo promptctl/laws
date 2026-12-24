@@ -16,6 +16,18 @@ export TMPDIR
 TMPDIR=$(mktemp -d)
 trap 'rm -rf "$TMPDIR"' EXIT
 
+# A stub lit stands first on PATH, so no case runs the developer's real lit or writes to a
+# real session: it records each call's arguments and exits LIT_STUB_EXIT (0 by default).
+STUB_BIN="$TMPDIR/stub-bin"
+mkdir -p "$STUB_BIN"
+cat > "$STUB_BIN/lit" <<'STUB'
+#!/bin/bash
+printf '%s\n' "$*" >> "$TMPDIR/lit-calls"
+[ "${LIT_STUB_EXIT:-0}" = 0 ] || { echo "stub lit: refused" >&2; exit "$LIT_STUB_EXIT"; }
+STUB
+chmod +x "$STUB_BIN/lit"
+export PATH="$STUB_BIN:$PATH"
+
 pass=0
 fail=0
 ok()   { printf 'ok   - %s\n' "$1"; pass=$((pass+1)); }
@@ -307,6 +319,31 @@ rt_out=$(run session-start "$(start_payload RT1 startup)")
 rt_want='{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"'"$route"'"}}'
 [ -n "$route" ] && [ "$rt_out" = "$rt_want" ] && ok "session-start emits exactly the routing text" \
   || bad "session-start emits exactly the routing text (routing text '$route', got: $rt_out)"
+
+# Session start registers the plugin's own workflows directory with lit, by absolute path.
+plugin_workflows="$(cd "$HERE/../.." && pwd)/workflows"
+rm -f "$TMPDIR/lit-calls"
+run session-start "$(start_payload LW1 startup)" >/dev/null
+[ "$(cat "$TMPDIR/lit-calls" 2>/dev/null)" = "workflows register $plugin_workflows" ] \
+  && ok "session-start registers the plugin's workflows directory with lit" \
+  || bad "session-start registers the plugin's workflows directory with lit (calls: $(cat "$TMPDIR/lit-calls" 2>/dev/null))"
+[ -d "$plugin_workflows" ] && [ -n "$(ls "$plugin_workflows"/*.md 2>/dev/null)" ] \
+  && ok "the registered directory holds the plugin's definitions" \
+  || bad "the registered directory holds the plugin's definitions ($plugin_workflows)"
+
+# A refused registration is not swallowed: exit 2, the reason on stderr.
+lw_err=$(printf '%s' "$(start_payload LW2 startup)" | LIT_STUB_EXIT=3 "$ROUTER" session-start 2>&1 >/dev/null)
+lw_code=$?
+[ "$lw_code" = 2 ] && case "$lw_err" in *"stub lit: refused"*"lit workflows not registered"*) true;; *) false;; esac \
+  && ok "a refused registration exits 2 with lit's reason and the consequence on stderr" \
+  || bad "a refused registration exits 2 with lit's reason and the consequence on stderr (exit $lw_code, stderr: $lw_err)"
+
+# Without lit there is nothing to read the workflows: session start routes and exits 0.
+lw_out=$(printf '%s' "$(start_payload LW3 startup)" | PATH=/usr/bin:/bin "$ROUTER" session-start 2>/dev/null)
+lw_code=$?
+[ "$lw_code" = 0 ] && [ "$lw_out" = "$rt_want" ] \
+  && ok "with no lit on PATH, session start emits the routing text and exits 0" \
+  || bad "with no lit on PATH, session start emits the routing text and exits 0 (exit $lw_code, got: $lw_out)"
 
 # Every emitter goes through json_escape, and only a mutated routing text can hand it every
 # character its contract names: a quote, a backslash, a line break, a form feed and an escape

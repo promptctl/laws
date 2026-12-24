@@ -1,5 +1,9 @@
 Each version's section is written in the PR that bumps `.claude-plugin/plugin.json` beside this file; `claude plugin tag plugins/laws --push` then publishes it as the release notes. Procedure: https://github.com/promptctl/.github/blob/master/RELEASING.md
 
+## v0.54.0 - 2026-12-23
+
+- laws(lit-workflows): the plugin's lit workflows load from the plugin itself. At session start the router's one SessionStart hook runs `lit workflows register` on `workflows/`, which adds that directory to the session's `LIT_WORKFLOW_PATH`, so lit reads `laws-plan-review` and `laws-law-review` from the installed plugin in exactly the sessions it is enabled in. Disabling or uninstalling the plugin takes them away, and an update is read at once. Without lit on `PATH` nothing is registered; a refused registration exits 2 with lit's reason on stderr. Needs a lit with `lit workflows register`. `/laws:install-lit-workflow` and its installer are removed, and the definitions moved from `skills/install-lit-workflow/definitions/` to `workflows/`. Copies an earlier install left in `workflows/laws/` under lit's config directory outrank the plugin's; delete that directory
+
 ## v0.53.0 - 2026-12-05
 
 - laws(code): the S/M/L rungs are gone. `skills/code/references/rung-s.md` and `rung-m.md` are deleted, along with the rung markers in the law sources, the profile that gave each law a rung, and the proposed rung table. The generator writes `SKILL.md` and `agents/code.md` only, and their text is unchanged: the profile gave every law L. Session start no longer names the `rung-s.md` path, and no longer refuses to start when it is missing. A skill that read either file by path should load `laws:code` instead
