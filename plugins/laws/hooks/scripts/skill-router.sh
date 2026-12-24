@@ -3,7 +3,8 @@
 #
 #   session-start  - fires at session start, including after /compact (SessionStart):
 #                    the initial routing load before the first message. Also resets the
-#                    engaged-craft set when the session is genuinely fresh (see guard, below).
+#                    engaged-craft set when the session is genuinely fresh (see guard, below),
+#                    and registers the plugin's lit workflows for the session.
 #   engage         - fires on every user message (UserPromptSubmit): re-assert routing
 #                    AND re-activate the laws for that specific request.
 #   guard          - fires before every Skill load (PreToolUse, matcher Skill): the one
@@ -199,6 +200,26 @@ json_escape() {
     }'
 }
 
+# The plugin's lit workflows ask for the plan review as a ticket leaves plan and for the law
+# review as it enters review. `lit workflows register` adds their directory to the session's
+# LIT_WORKFLOW_PATH, so lit reads them from this install in exactly the sessions the plugin
+# is enabled in: nothing is copied, an update is read as soon as it lands, and disabling or
+# uninstalling the plugin takes them away. Without lit nothing would read them, so there is
+# nothing to register. A failed registration exits 2 with the reason on stderr, the
+# convention fail() keeps: a review that is never asked for looks exactly like a review that
+# found nothing. [LAW:no-silent-failure] Claude Code reads a hook's output only when it exits
+# 0, so the routing emitted before it is lost for this start; engage re-injects it on the
+# first message.
+LIT_WORKFLOWS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)/workflows"
+register_lit_workflows() {
+  command -v lit >/dev/null 2>&1 || return 0
+  # register prints nothing on success; its stdout goes to stderr anyway, so nothing it
+  # could print rides along with the routing JSON.
+  lit workflows register "$LIT_WORKFLOWS_DIR" >&2 && return 0
+  echo "laws: lit workflows not registered, so lit will not ask for the plan review or the law review in this session" >&2
+  exit 2
+}
+
 emit() {
   printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$1" "$(json_escape "$2")"
 }
@@ -224,6 +245,7 @@ case "$HOOK_TYPE" in
         ;;
     esac
     emit "SessionStart" "$ROUTE_TEXT"
+    register_lit_workflows
     ;;
 
   engage)
